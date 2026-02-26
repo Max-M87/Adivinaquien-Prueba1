@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Adivina Quién</title>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  text-align:center;
+  background:#121212;
+  color:#e0e0e0;
+  margin:0;
+}
+
+button{
+  background:#2b2b2b;
+  color:#e0e0e0;
+  border:none;
+  border-radius:8px;
+  padding:8px 16px;
+  cursor:pointer;
+  margin:5px;
+}
+
+#tablero{
+  display:grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap:12px;
+  max-width:900px;
+  margin:20px auto;
+}
+
+.carta{
+  background:#1f1f1f;
+  padding:10px;
+  border-radius:10px;
+  cursor:pointer;
+  font-size:14px;
+}
+
+.carta.descartado{
+  opacity:0.25;
+  text-decoration:line-through;
+}
+
+#pantallaNegra{
+  position:fixed;
+  inset:0;
+  background:black;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  z-index:10;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Adivina Quién</h1>
+
+<button onclick="nuevaPartida()">Nueva partida</button>
+<button onclick="cambiarJugador()">Cambiar jugador</button>
+
+<div id="jugadorActual"></div>
+<div id="secretBox"></div>
+<div id="tablero"></div>
+
+<div id="pantallaNegra">
+  <h2 id="textoTurno"></h2>
+  <button onclick="mostrarJugador()">Entrar</button>
+</div>
+
+<script>
+// ===============================
+// CREADOR
+// ===============================
+const crear = nombre => ({ nombre });
+
+// ===============================
+// 200 PERSONAJES
+// ===============================
+const personajes = [
+  // Sonic (10)
+  crear("Sonic the Hedgehog (Sonic)"),
+  crear("Tails (Sonic)"),
+  crear("Knuckles (Sonic)"),
+  crear("Amy Rose (Sonic)"),
+  crear("Shadow the Hedgehog (Sonic)"),
+  crear("Rouge the Bat (Sonic)"),
+  crear("Silver the Hedgehog (Sonic)"),
+  crear("Blaze the Cat (Sonic)"),
+  crear("Metal Sonic (Sonic)"),
+  crear("Dr. Eggman (Sonic)"),
+
+  // Ben 10 (12)
+  crear("Ben Tennyson (Ben 10)"),
+  crear("Gwen Tennyson (Ben 10)"),
+  crear("Kevin Levin (Ben 10)"),
+  crear("Heatblast (Ben 10)"),
+  crear("Four Arms (Ben 10)"),
+  crear("XLR8 (Ben 10)"),
+  crear("Diamondhead (Ben 10)"),
+  crear("Ghostfreak (Ben 10)"),
+  crear("Big Chill (Ben 10)"),
+  crear("Alien X (Ben 10)"),
+  crear("Vilgax (Ben 10)"),
+  crear("Feedback (Ben 10)"),
+
+  // Pokémon (20)
+  crear("Pikachu (Pokémon)"),
+  crear("Charizard (Pokémon)"),
+  crear("Mewtwo (Pokémon)"),
+  crear("Eevee (Pokémon)"),
+  crear("Gengar (Pokémon)"),
+  crear("Snorlax (Pokémon)"),
+  crear("Lucario (Pokémon)"),
+  crear("Greninja (Pokémon)"),
+  crear("Zoroark (Pokémon)"),
+  crear("Mimikyu (Pokémon)"),
+  crear("Absol (Pokémon)"),
+  crear("Banette (Pokémon)"),
+  crear("Rotom (Pokémon)"),
+  crear("Chandelure (Pokémon)"),
+  crear("Dragapult (Pokémon)"),
+  crear("Spiritomb (Pokémon)"),
+  crear("Decidueye (Pokémon)"),
+  crear("Gardevoir (Pokémon)"),
+  crear("Umbreon (Pokémon)"),
+  crear("Clodsire (Pokémon)"),
+
+  // Marvel (12)
+  crear("Spider-Man (Marvel)"),
+  crear("Iron Man (Marvel)"),
+  crear("Captain America (Marvel)"),
+  crear("Thor (Marvel)"),
+  crear("Hulk (Marvel)"),
+  crear("Black Widow (Marvel)"),
+  crear("Doctor Strange (Marvel)"),
+  crear("Scarlet Witch (Marvel)"),
+  crear("Loki (Marvel)"),
+  crear("Thanos (Marvel)"),
+  crear("Deadpool (Marvel)"),
+  crear("Venom (Marvel)"),
+
+  // X-Men (8)
+  crear("Wolverine (X-Men)"),
+  crear("Cyclops (X-Men)"),
+  crear("Storm (X-Men)"),
+  crear("Jean Grey (X-Men)"),
+  crear("Magneto (X-Men)"),
+  crear("Rogue (X-Men)"),
+  crear("Gambit (X-Men)"),
+  crear("Nightcrawler (X-Men)"),
+
+  // DC (12)
+  crear("Batman (DC)"),
+  crear("Superman (DC)"),
+  crear("Wonder Woman (DC)"),
+  crear("The Joker (DC)"),
+  crear("Harley Quinn (DC)"),
+  crear("Poison Ivy (DC)"),
+  crear("The Flash (DC)"),
+  crear("Green Lantern (DC)"),
+  crear("Batgirl (DC)"),
+  crear("Red Hood (DC)"),
+  crear("Darkseid (DC)"),
+  crear("Scarecrow (DC)"),
+
+  // FNaF (12)
+  crear("Freddy Fazbear (FNaF)"),
+  crear("Bonnie (FNaF)"),
+  crear("Chica (FNaF)"),
+  crear("Foxy (FNaF)"),
+  crear("Golden Freddy (FNaF)"),
+  crear("Springtrap (FNaF)"),
+  crear("Circus Baby (FNaF)"),
+  crear("Ballora (FNaF)"),
+  crear("Funtime Freddy (FNaF)"),
+  crear("Glitchtrap (FNaF)"),
+  crear("Vanny (FNaF)"),
+  crear("Montgomery Gator (FNaF)"),
+
+  // Undertale / Deltarune (11)
+  crear("Frisk (Undertale)"),
+  crear("Sans (Undertale)"),
+  crear("Papyrus (Undertale)"),
+  crear("Undyne (Undertale)"),
+  crear("Alphys (Undertale)"),
+  crear("Asgore (Undertale)"),
+  crear("Kris (Deltarune)"),
+  crear("Susie (Deltarune)"),
+  crear("Ralsei (Deltarune)"),
+  crear("Noelle (Deltarune)"),
+  crear("Spamton (Deltarune)"),
+
+  // Hollow Knight (6)
+  crear("The Knight (Hollow Knight)"),
+  crear("Hornet (Hollow Knight)"),
+  crear("Grimm (Hollow Knight)"),
+  crear("The Radiance (Hollow Knight)"),
+  crear("Zote (Hollow Knight)"),
+  crear("Pale King (Hollow Knight)"),
+
+  // Creepypasta (12)
+  crear("Slender Man (Creepypasta)"),
+  crear("Jeff the Killer (Creepypasta)"),
+  crear("Jane the Killer (Creepypasta)"),
+  crear("Laughing Jack (Creepypasta)"),
+  crear("Eyeless Jack (Creepypasta)"),
+  crear("The Rake (Creepypasta)"),
+  crear("Masky (Creepypasta)"),
+  crear("Hoodie (Creepypasta)"),
+  crear("Ticci Toby (Creepypasta)"),
+  crear("The Observer (Creepypasta)"),
+  crear("Sonic.exe (Creepypasta)"),
+  crear("Smile Dog (Creepypasta)"),
+
+  // Cartoon Network / otros (16)
+  crear("Gumball Watterson (Gumball)"),
+  crear("Darwin Watterson (Gumball)"),
+  crear("Mordecai (Un Show Más)"),
+  crear("Rigby (Un Show Más)"),
+  crear("Finn (Hora de Aventura)"),
+  crear("Jake (Hora de Aventura)"),
+  crear("Marceline (Hora de Aventura)"),
+  crear("Ice King (Hora de Aventura)"),
+  crear("Wirt (Más allá del Jardín)"),
+  crear("Greg (Más allá del Jardín)"),
+  crear("Tulip Olsen (Infinity Train)"),
+  crear("One-One (Infinity Train)"),
+  crear("Mario (Nintendo)"),
+  crear("Luigi (Nintendo)"),
+  crear("Bowser (Nintendo)"),
+  crear("Ganondorf (Nintendo)"),
+
+  // Welcome Home (3)
+  crear("Wally Darling (Welcome Home)"),
+  crear("Barnaby B. Beagle (Welcome Home)"),
+  crear("Julie Joyful (Welcome Home)")
+];
+
+// ===============================
+// LÓGICA
+// ===============================
+let tableroBase = [];
+let jugadorActual = 1;
+
+const estado = {
+  1:{ descartados:new Set(), secreto:null },
+  2:{ descartados:new Set(), secreto:null }
+};
+
+const mezclar = a => [...a].sort(()=>Math.random()-0.5);
+
+function nuevaPartida(){
+  tableroBase = mezclar(personajes).slice(0,24);
+
+  estado[1].descartados.clear();
+  estado[2].descartados.clear();
+
+  estado[1].secreto = tableroBase[Math.floor(Math.random()*24)];
+  estado[2].secreto = tableroBase[Math.floor(Math.random()*24)];
+
+  jugadorActual = 1;
+  mostrarPantallaNegra();
+}
+
+function render(){
+  document.getElementById("jugadorActual").innerText =
+    "Jugador " + jugadorActual;
+
+  document.getElementById("secretBox").innerText =
+    "Tu personaje secreto: " + estado[jugadorActual].secreto.nombre;
+
+  const t = document.getElementById("tablero");
+  t.innerHTML = "";
+
+  tableroBase.forEach(p=>{
+    const c = document.createElement("div");
+    c.className = "carta";
+    if(estado[jugadorActual].descartados.has(p.nombre))
+      c.classList.add("descartado");
+
+    c.innerText = p.nombre;
+    c.onclick = ()=>{
+      estado[jugadorActual].descartados.has(p.nombre)
+        ? estado[jugadorActual].descartados.delete(p.nombre)
+        : estado[jugadorActual].descartados.add(p.nombre);
+      render();
+    };
+    t.appendChild(c);
+  });
+}
+
+function mostrarPantallaNegra(){
+  document.getElementById("pantallaNegra").style.display="flex";
+  document.getElementById("textoTurno").innerText =
+    "Turno del Jugador " + jugadorActual;
+}
+
+function mostrarJugador(){
+  document.getElementById("pantallaNegra").style.display="none";
+  render();
+}
+
+function cambiarJugador(){
+  jugadorActual = jugadorActual === 1 ? 2 : 1;
+  mostrarPantallaNegra();
+}
+
+nuevaPartida();
+</script>
+
+</body>
+</html>
